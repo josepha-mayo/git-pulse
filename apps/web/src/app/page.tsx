@@ -3,6 +3,7 @@ import { getServerSideToken } from "@/lib/serverToken";
 import { getGitHubReceivedEvents, type GitHubEvent } from "@/lib/github";
 import { prisma } from "@/lib/prisma";
 import FeedClient from "@/components/FeedClient";
+import PublicGitHubFeed from "@/components/PublicGitHubFeed";
 import { type PostProps } from "@/components/PostCard";
 import { calculatePostScore } from "@/lib/algo";
 import { hasPassedBadge } from "@/lib/badges";
@@ -266,7 +267,6 @@ export default async function HomePage(props: { searchParams?: Promise<Record<st
 
   // The public product is the social feed. Authentication protects writes, not reading.
   const isAuthenticated = Boolean(session?.user?.login);
-  let feedUnavailable = false;
   const feedCursor = new Date().toISOString();
 
   // ═══════════════════════════════════════════════════════════════════════
@@ -299,8 +299,8 @@ export default async function HomePage(props: { searchParams?: Promise<Record<st
       const deduped = mergeRepostHeaders(mapped);
       discoverPosts = deduped.sort((a, b) => (b.score || 0) - (a.score || 0)).slice(0, 30);
     } catch (error) {
-      feedUnavailable = true;
       console.error("[HomePage] Failed to load discover posts:", error);
+      return <PublicGitHubFeed />;
     }
   }
 
@@ -379,7 +379,6 @@ export default async function HomePage(props: { searchParams?: Promise<Record<st
           userName={session?.user?.login ?? ""}
           userAvatar={session?.user?.image ?? ""}
           isAuthenticated={isAuthenticated}
-          feedUnavailable={feedUnavailable}
           initialCursor={feedCursor} />
         
             </div>
