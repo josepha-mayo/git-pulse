@@ -1,4 +1,5 @@
 import type { GitHubEvent } from "@/lib/github";
+import snapshot from "./public-github-activity.json";
 
 const username = "josepha-mayo";
 const activityLabels: Readonly<Record<string, string | undefined>> = {
@@ -9,7 +10,9 @@ const activityLabels: Readonly<Record<string, string | undefined>> = {
   ReleaseEvent: "Published a release in",
 };
 
-async function getPublicActivity(): Promise<GitHubEvent[] | null> {
+type PublicEvent = (typeof snapshot.events)[number];
+
+async function getPublicActivity(): Promise<PublicEvent[] | null> {
   try {
     const response = await fetch(
       `https://api.github.com/users/${username}/events/public?per_page=30`,
@@ -31,14 +34,21 @@ async function getPublicActivity(): Promise<GitHubEvent[] | null> {
         /^[a-z\d-]+\/[\w.-]+$/i.test(event.repo?.name ?? "") &&
         Number.isFinite(Date.parse(event.created_at)),
       )
-      .slice(0, 15);
+      .slice(0, 15)
+      .map(({ id, type, repo, created_at }) => ({
+        id,
+        type,
+        repository: repo.name,
+        createdAt: created_at,
+      }));
   } catch {
     return null;
   }
 }
 
 export default async function PublicGitHubFeed() {
-  const events = await getPublicActivity();
+  const liveEvents = await getPublicActivity();
+  const events = liveEvents ?? snapshot.events;
   const dateFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" });
 
   return (
@@ -49,26 +59,32 @@ export default async function PublicGitHubFeed() {
           Community posts are temporarily unavailable. Showing recent public GitHub activity from{" "}
           <a className="underline" href={`https://github.com/${username}`}>@{username}</a>.
         </p>
+        {liveEvents === null && (
+          <p className="mt-1 text-sm text-git-muted">
+            Showing saved activity from{" "}
+            <time dateTime={snapshot.capturedOn}>{dateFormat.format(new Date(snapshot.capturedOn))}</time>.
+          </p>
+        )}
       </header>
-      {events?.length ? (
+      {events.length ? (
         <ol className="divide-y divide-git-border">
           {events.map((event) => (
             <li key={event.id} className="px-6 py-4">
               <p className="break-words text-sm text-git-text">
                 {activityLabels[event.type]}{" "}
-                <a className="font-medium underline" href={`https://github.com/${event.repo.name}`}>
-                  {event.repo.name}
+                <a className="font-medium underline" href={`https://github.com/${event.repository}`}>
+                  {event.repository}
                 </a>
               </p>
-              <time className="mt-1 block text-xs text-git-muted" dateTime={event.created_at}>
-                {dateFormat.format(new Date(event.created_at))}
+              <time className="mt-1 block text-xs text-git-muted" dateTime={event.createdAt}>
+                {dateFormat.format(new Date(event.createdAt))}
               </time>
             </li>
           ))}
         </ol>
       ) : (
         <p className="px-6 py-5 text-sm text-git-muted">
-          {events === null ? "GitHub activity is temporarily unavailable." : "No recent public GitHub activity."}
+          No recent public GitHub activity.
         </p>
       )}
     </section>
