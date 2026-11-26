@@ -17,8 +17,10 @@ export const viewport: Viewport = {
 };
 
 
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://gitpulse-app.netlify.app";
+
 export const metadata: Metadata = {
-    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://hubfeed.netlify.app"),
+    metadataBase: new URL(siteUrl),
     title: {
         default: "GitPulse | GitHub's Social Layer",
         template: "%s | GitPulse",
@@ -37,7 +39,7 @@ export const metadata: Metadata = {
     openGraph: {
         title: "GitPulse",
         description: "GitHub's Social Layer",
-        url: "https://hubfeed.netlify.app",
+        url: siteUrl,
         siteName: "GitPulse",
         images: [
             {

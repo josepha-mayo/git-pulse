@@ -15,7 +15,7 @@ jobs:
     steps:
       - name: Post release to GitPulse
         run: |
-curl -X POST https://gitpulsefeed.vercel.app/api/posts \\
+curl -X POST ${process.env.NEXT_PUBLIC_SITE_URL ?? "https://gitpulse-app.netlify.app"}/api/posts \\
             -H "Authorization: Bearer \${{ secrets.GITPULSE_TOKEN }}" \\
             -H "Content-Type: application/json" \\
             -d '{

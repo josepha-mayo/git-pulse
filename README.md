@@ -2,6 +2,8 @@
 
 > a developer-first social platform built on top of github. share updates, ship releases, and discover trending projects — all in one place.
 
+[Public feed](https://gitpulse-app.netlify.app/) shows recent public GitHub activity when the community database is unavailable. Community posts and sign-in require a configured PostgreSQL database.
+
 ## features
 
 - **social feed** — post updates with markdown, hashtags, and @mentions
@@ -24,7 +26,7 @@
 | orm       | prisma                     |
 | auth      | nextauth.js (github oauth) |
 | monorepo  | pnpm workspaces            |
-| hosting   | vercel                     |
+| hosting   | netlify                    |
 
 ## getting started
 
@@ -100,10 +102,10 @@ git-pulse/
 
 ## api
 
-gitpulse provides a programmatic api for creating posts. generate an api key in **settings → api & integrations**, then:
+gitpulse provides a programmatic api for creating posts. generate an api key in **settings → api & integrations**, then point the request to your configured GitPulse instance:
 
 ```bash
-curl -X POST https://gitpulsefeed.vercel.app/api/posts \
+curl -X POST http://localhost:3000/api/posts \
   -H "Authorization: Bearer YOUR_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"content": "hello from the api!", "type": "standard"}'
@@ -124,13 +126,13 @@ jobs:
     steps:
       - uses: fjogeleit/http-request-action@v1
         with:
-  url: "https://gitpulsefeed.vercel.app/api/posts"
+          url: "${{ vars.GITPULSE_URL }}/api/posts"
           method: "POST"
           customHeaders: '{"Authorization": "Bearer ${{ secrets.GITPULSE_TOKEN }}"}'
           data: '{"content": "shipped ${{ github.event.release.tag_name }}!", "type": "standard"}'
 ```
 
-add your api key as `GITPULSE_TOKEN` in your repo's **settings → secrets → actions**.
+set `GITPULSE_URL` to the origin of your hosted GitPulse instance. add your api key as `GITPULSE_TOKEN` in your repo's **settings → secrets → actions**.
 
 ## contributing
 
