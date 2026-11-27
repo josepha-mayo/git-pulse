@@ -3,7 +3,6 @@ import { getServerSideToken } from "@/lib/serverToken";
 import { getGitHubReceivedEvents, type GitHubEvent } from "@/lib/github";
 import { prisma } from "@/lib/prisma";
 import FeedClient from "@/components/FeedClient";
-import PublicGitHubFeed from "@/components/PublicGitHubFeed";
 import { type PostProps } from "@/components/PostCard";
 import { calculatePostScore } from "@/lib/algo";
 import { hasPassedBadge } from "@/lib/badges";
@@ -272,37 +271,29 @@ export default async function HomePage(props: { searchParams?: Promise<Record<st
   // ═══════════════════════════════════════════════════════════════════════
   // discover: user-created posts only. scored via algo.
   // ═══════════════════════════════════════════════════════════════════════
-  let discoverPosts: PostProps[] = [];
-  {
-    try {
-      const posts = await prisma.post.findMany({
+  const posts = await prisma.post.findMany({
+    include: {
+      author: true,
+      _count: { select: { comments: true, reactions: true } },
+      repostOf: {
         include: {
           author: true,
           _count: { select: { comments: true, reactions: true } },
           repostOf: {
             include: {
               author: true,
-              _count: { select: { comments: true, reactions: true } },
-              repostOf: {
-                include: {
-                  author: true,
-                  _count: { select: { comments: true, reactions: true } }
-                }
-              }
+              _count: { select: { comments: true, reactions: true } }
             }
           }
-        },
-        orderBy: { createdAt: "desc" },
-        take: 100
-      });
-      const mapped = posts.map(mapPrismaPostToProps);
-      const deduped = mergeRepostHeaders(mapped);
-      discoverPosts = deduped.sort((a, b) => (b.score || 0) - (a.score || 0)).slice(0, 30);
-    } catch (error) {
-      console.error("[HomePage] Failed to load discover posts:", error);
-      return <PublicGitHubFeed />;
-    }
-  }
+        }
+      }
+    },
+    orderBy: { createdAt: "desc" },
+    take: 100
+  });
+  const mapped = posts.map(mapPrismaPostToProps);
+  const deduped = mergeRepostHeaders(mapped);
+  const discoverPosts = deduped.sort((a, b) => (b.score || 0) - (a.score || 0)).slice(0, 30);
 
   // ═══════════════════════════════════════════════════════════════════════
   // following: posts from people you follow + your own posts
